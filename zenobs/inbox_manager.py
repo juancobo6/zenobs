@@ -18,6 +18,10 @@ class InboxEntry:
         """Return a string representation of the inbox entry."""
         return f"InboxEntry({self.content}, {self.completed})"
 
+    def check(self) -> None:
+        """Check the inbox entry."""
+        self.completed = True
+
 
 class InboxProject:
     """Inbox project."""
@@ -40,6 +44,10 @@ class InboxProject:
                 r.append(f"- {entry.content}")
 
         return "\n".join(r)
+
+    def get(self, content: str) -> InboxEntry | None:
+        """Get an entry from the inbox project by content."""
+        return next((entry for entry in self.entries if entry.content == content), None)
 
 
 def sync(method: Any) -> Any:
@@ -129,6 +137,13 @@ class InboxManager:
             self.template.save()
 
     @sync
+    def get(self, filename: str) -> InboxProject | None:
+        """Get a project from the inbox by filename."""
+        return next(
+            (project for project in self.projects if project.filename == filename), None
+        )
+
+    @sync
     def add(self, filename: str) -> None:
         """Add a project to the inbox."""
         self.projects.append(InboxProject(filename=filename))
@@ -145,6 +160,20 @@ class InboxManager:
 
         if not self.is_template:
             self.template.remove(filename)
+
+    @sync
+    def check(self, project_filename: str, entry_content: str) -> None:
+        """Check an entry in a project."""
+        project = self.get(project_filename)
+
+        if project is None:
+            raise ValueError(f"Project {project_filename} not found")
+
+        entry = project.get(entry_content)
+        if entry is None:
+            raise ValueError(f"Entry {entry_content} not found")
+
+        entry.check()
 
     @sync
     def __str__(self) -> str:

@@ -4,7 +4,12 @@ import functools
 import pathlib
 from typing import Any
 
-from .notes import Meeting, Note, People, Project, Task
+from .notes import Meeting, Note, Project, Task
+
+
+def _omit_none(kwargs: dict[str, Any]) -> dict[str, Any]:
+    """Drop keys whose value is None so partial updates do not clear fields."""
+    return {k: v for k, v in kwargs.items() if v is not None}
 
 
 def sync(method: Any) -> Any:
@@ -32,19 +37,13 @@ class ProjectManager:
         project_path = dir_path / f"{self.filename}.md"
         self.project: Project = Project(note_path=project_path)
 
-        task_dir = self.dir_path / "tasks"
+        task_dir = self.dir_path / "Tasks"
         task_dir.mkdir(parents=True, exist_ok=True)
         self.tasks: list[Task] = [
             Task(note_path=task_path) for task_path in task_dir.glob("*.md")
         ]
 
-        people_dir = self.dir_path / "people"
-        people_dir.mkdir(parents=True, exist_ok=True)
-        self.people: list[People] = [
-            People(note_path=people_path) for people_path in people_dir.glob("*.md")
-        ]
-
-        meeting_dir = self.dir_path / "meetings"
+        meeting_dir = self.dir_path / "Meetings"
         meeting_dir.mkdir(parents=True, exist_ok=True)
         self.meetings: list[Meeting] = [
             Meeting(note_path=meeting_path) for meeting_path in meeting_dir.glob("*.md")
@@ -54,7 +53,6 @@ class ProjectManager:
         """Load a project from the filesystem onto the data model."""
         self.project.load()
         [task.load() for task in self.tasks]
-        [people.load() for people in self.people]
         [meeting.load() for meeting in self.meetings]
 
     def save(self) -> None:
@@ -62,7 +60,6 @@ class ProjectManager:
         project_link = f"[[{self.filename}/{self.filename}|{self.filename}]]"
 
         self.project.save()
-        [people.save(project_link=project_link) for people in self.people]
         [meeting.save(project_link=project_link) for meeting in self.meetings]
         [task.save(project_link=project_link) for task in self.tasks]
 
@@ -73,8 +70,6 @@ class ProjectManager:
     def _list(self, note_type: type[Note]) -> list:
         if note_type == Task:
             return self.tasks
-        elif note_type == People:
-            return self.people
         elif note_type == Meeting:
             return self.meetings
         else:
@@ -82,11 +77,9 @@ class ProjectManager:
 
     def _path(self, filename: str, note_type: type[Note]) -> pathlib.Path:
         if note_type == Task:
-            return self.dir_path / "tasks" / f"{filename}.md"
-        elif note_type == People:
-            return self.dir_path / "people" / f"{filename}.md"
+            return self.dir_path / "Tasks" / f"{filename}.md"
         elif note_type == Meeting:
-            return self.dir_path / "meetings" / f"{filename}.md"
+            return self.dir_path / "Meetings" / f"{filename}.md"
         else:
             raise ValueError(f"Invalid note type: {note_type}")
 
@@ -124,12 +117,12 @@ class ProjectManager:
             raise ValueError(
                 f"{note_type.__name__} {filename} not found in project {self.filename}"
             )
-        note.__dict__.update(kwargs)
+        note.__dict__.update(_omit_none(kwargs))
 
     @sync
     def update_project(self, **kwargs: Any) -> None:
         """Update the project."""
-        self.project.__dict__.update(kwargs)
+        self.project.__dict__.update(_omit_none(kwargs))
 
     @sync
     def delete(self, note_type: type[Note], filename: str) -> None:
@@ -153,9 +146,6 @@ class ProjectManager:
         r.append("\n")
         r.append("## Tasks")
         [r.append(str(task)) for task in self.tasks]
-        r.append("\n")
-        r.append("## People")
-        [r.append(str(people)) for people in self.people]
         r.append("\n")
         r.append("## Meetings")
         [r.append(str(meeting)) for meeting in self.meetings]

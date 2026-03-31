@@ -30,10 +30,15 @@ def project_context(  # noqa: D417
         ValueError: If no project exists for ``project_filename``.
     """
     vm = ctx.deps
-
     pm = vm.get(project_filename)
 
     if pm is None:
         raise ValueError(f"Project manager {project_filename} not found")
 
     return str(pm)
+
+
+def inbox_context(ctx: RunContext[VaultManager]) -> str:
+    """Return a human-readable prompt string describing the inbox."""
+    vm = ctx.deps
+    return str(vm.inbox)

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "zenobs"
 version = "0.1.0"
-description = "Add your description here"
+description = "Zenobs is a tool for managing your inbox and projects."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
