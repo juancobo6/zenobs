@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "zenobs"
+version = "0.1.0"
+description = "Zenobs is a tool for managing your inbox and projects."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic-ai>=1.70.0",
+    "pyyaml>=6.0",
+]
+authors = [
+    {name = "Juan Cobo Celdrán", email = "jcoboceldran@gmail.com"},
+]
+license = {text = "MIT"}
+keywords = ["ai", "gemini", "cli", "automation"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Version Control :: Git",
+    "Topic :: Utilities",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["zenobs"]
+
+[project.scripts]
+zo = "zenobs.main:main"
