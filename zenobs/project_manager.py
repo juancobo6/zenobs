@@ -4,7 +4,7 @@ import functools
 import pathlib
 from typing import Any
 
-from .models import Meeting, Note, People, Project, Task
+from .notes import Meeting, Note, People, Project, Task
 
 
 def sync(method: Any) -> Any:
@@ -27,22 +27,25 @@ class ProjectManager:
     def __init__(self, dir_path: pathlib.Path) -> None:
         """Initialize a project and load it from the filesystem onto the data model."""
         self.dir_path: pathlib.Path = dir_path
-        self.filename: str = f"{dir_path.stem}.md"
+        self.filename: str = dir_path.stem
 
-        project_path = dir_path / self.filename
+        project_path = dir_path / f"{self.filename}.md"
         self.project: Project = Project(note_path=project_path)
 
         task_dir = self.dir_path / "tasks"
+        task_dir.mkdir(parents=True, exist_ok=True)
         self.tasks: list[Task] = [
             Task(note_path=task_path) for task_path in task_dir.glob("*.md")
         ]
 
         people_dir = self.dir_path / "people"
+        people_dir.mkdir(parents=True, exist_ok=True)
         self.people: list[People] = [
             People(note_path=people_path) for people_path in people_dir.glob("*.md")
         ]
 
         meeting_dir = self.dir_path / "meetings"
+        meeting_dir.mkdir(parents=True, exist_ok=True)
         self.meetings: list[Meeting] = [
             Meeting(note_path=meeting_path) for meeting_path in meeting_dir.glob("*.md")
         ]
@@ -62,6 +65,10 @@ class ProjectManager:
         [people.save(project_link=project_link) for people in self.people]
         [meeting.save(project_link=project_link) for meeting in self.meetings]
         [task.save(project_link=project_link) for task in self.tasks]
+
+    def __repr__(self) -> str:
+        """Return a string representation of the project."""
+        return f"ProjectManager({self.dir_path.name})"
 
     def _list(self, note_type: type[Note]) -> list:
         if note_type == Task:
@@ -120,6 +127,11 @@ class ProjectManager:
         note.__dict__.update(kwargs)
 
     @sync
+    def update_project(self, **kwargs: Any) -> None:
+        """Update the project."""
+        self.project.__dict__.update(kwargs)
+
+    @sync
     def delete(self, note_type: type[Note], filename: str) -> None:
         """Remove a note by filename from the list and delete its file."""
         note = self.get(note_type, filename)
@@ -134,35 +146,25 @@ class ProjectManager:
 
     @sync
     def __str__(self) -> str:
-        """Return a string representation of the project."""
-        prompt = []
-        prompt.append(f"# {self.project.filename}")
+        """Return a prompt for the project."""
+        r = []
+        r.append(f"# Project: {self.filename}")
+        r.append(str(self.project))
+        r.append("\n")
+        r.append("## Tasks")
+        [r.append(str(task)) for task in self.tasks]
+        r.append("\n")
+        r.append("## People")
+        [r.append(str(people)) for people in self.people]
+        r.append("\n")
+        r.append("## Meetings")
+        [r.append(str(meeting)) for meeting in self.meetings]
+        return "\n".join(r)
 
-        prompt.append("\n## Context")
-        prompt.append(self.project.context or "No context provided.")
-
-        prompt.append("\n## Tasks")
-        for task in self.tasks:
-            prompt.append(
-                f"- [{task.status}] {task.filename} "
-                f"({task.due or 'No due date'}) {task.content or ''}"
-            )
-
-        prompt.append("\n## People")
-        for people in self.people:
-            prompt.append(
-                f"- {people.filename} ({'External' if people.external else 'Internal'})"
-                f" {people.content or ''}"
-            )
-
-        prompt.append("\n## Meetings")
-        for meeting in self.meetings:
-            prompt.append(
-                f"- {meeting.filename} ({meeting.date or 'No date'}) "
-                f"{meeting.content or ''}"
-            )
-            prompt.append("  - Participants:")
-            for people in meeting.people or []:
-                prompt.append(f"    - {people}")
-
-        return "\n".join(prompt)
+    @sync
+    def summary(self) -> str:
+        """Return a summary of the project."""
+        r = []
+        r.append(f"# Project: {self.filename}")
+        r.append(self.project.summary())
+        return "\n".join(r)

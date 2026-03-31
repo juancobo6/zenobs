@@ -11,6 +11,7 @@ class Note:
     def __init__(self, note_path: pathlib.Path) -> None:
         """Initialize a note and load it from the filesystem onto the data model."""
         if not note_path.exists():
+            note_path.parent.mkdir(parents=True, exist_ok=True)
             note_path.touch()
 
         self.dir_path: pathlib.Path = note_path.parent
@@ -39,7 +40,7 @@ class Note:
         props["filename"] = note_path.stem
         props["content"] = content
 
-        self.__dict__ = props
+        self.__dict__.update(props)
 
     def save(self, project_link: str | None = None) -> None:
         """Save a note to the filesystem."""
@@ -53,4 +54,5 @@ class Note:
         text = f"---\n{yaml.dump(properties)}---\n{self.content or ''}"
 
         file_path = self.dir_path / f"{self.filename}.md"
+        file_path.parent.mkdir(parents=True, exist_ok=True)
         file_path.write_text(text, encoding="utf-8")

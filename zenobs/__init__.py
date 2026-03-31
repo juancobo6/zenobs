@@ -1,1 +1,1 @@
-"""Zenobs project manager."""
+"""Zenobs module."""
